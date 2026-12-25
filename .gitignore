@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+dist/
+*.log
+.env
+.env.*
+auth.json
+codex-*.json
+config.yaml
+api-key
+*.p12
+*.key
+*.mobileprovision
+/CodexDeck.app

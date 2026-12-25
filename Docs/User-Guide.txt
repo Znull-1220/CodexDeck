@@ -1,0 +1,37 @@
+CodexDeck v1   /   Apple Silicon
+
+Compact panel
+
+Use + to sign in or import another account. Only available usage windows are shown. Each bar shows its reset time underneath. Hover over the account name for the last refresh.
+
+Floating button
+
+Click the small blue and purple arrows on the right edge to open your accounts. Drag the button to move it. Release near an edge to snap it into place. It remembers your position and stays visible across desktops. Right-click to hide or reset. Use … → Show floating button to bring it back. If the menu bar icon is hidden too, reopen CodexDeck from Finder to access the panel.
+
+Get started
+
+1. Move CodexDeck.app to Applications and open it. Click the floating button or ⇄ CD in the menu bar. The globe menu lets you choose English, 简体中文 or 日本語 and remembers your choice.
+2. Click Add account and sign in to your own ChatGPT account in the browser. You can also import a trusted Codex auth.json or CLIProxyAPI Codex JSON file. If a recognized account already appears, use its card directly.
+3. Click Start proxy on the account you want. Once Online appears, click the address to copy the full Base URL, then Copy key for the local API key. Enter both in an OpenAI-compatible client on this Mac. The default address is http://127.0.0.1:18317/v1. Include /v1 only once. Select an available model from the client’s list.
+4. Click outside the panel or press Esc to dismiss it. Stop or a normal quit ends the built-in service. Start it again manually after relaunching. Open … for Connections and the user guide.
+
+Proxy modes
+
+• Built-in requires Apple Silicon and macOS 15 or later. You can use the included third-party CLIProxyAPI 8.0.53 without installing any other CLI, Node, or ChatGPT desktop app. Sign-in uses an existing Codex client when available. Otherwise, the bundled helper opens browser authorization. Only enter credentials on the official sign-in page.
+• The service binds to 127.0.0.1. The first start generates a random key on this Mac. Stop the service before changing ports or resetting the key. Update your clients after a reset. CodexDeck clears a copied key after 60 seconds if the clipboard is unchanged and the app is running. Clipboard managers may retain copies.
+• External connects to an existing CLIProxyAPI installation. Specify the local port and dedicated credentials folder. Defaults are 8317 and ~/.cli-proxy-api. CodexDeck checks availability and manages Codex credential files. You manage the external service, routing policy and listener. Existing users with the older launcher and proxy keep External mode. Changing modes leaves that service running.
+• Off hides proxy features and stops reading the external credentials folder. On macOS 14, use account management or External with an existing login file or installed Codex client.
+
+Accounts and usage
+
+• Cards show detected clients. Checkmarks reflect selections on disk. Switch all assigns one account to all connected clients, ending any active proxy rotation. Proxy pins one account. Rotate all accounts enables every recognized account on this proxy, including previously disabled accounts. External services follow their own routing policy. New requests use the selected credentials after hot reload.
+• Switching desktop accounts quits and reopens ChatGPT. Let desktop tasks finish first. Local desktop history, plugins and working folders stay shared. File-based ~/.codex/auth.json sign-in is supported. Custom CODEX_HOME and Keychain-only sign-in are outside this workflow.
+• Connections shows the detected desktop app and independent CLI. You can select a trusted codex executable or choose Auto-detect and Save. With only the CLI installed, CodexDeck uses its default login file. With both desktop and CLI, separate selections create an isolated CLI home and launcher. Open a new terminal after changing the CLI account. Existing sessions stay open.
+• The launcher normally lives at ~/.local/bin/codex. If another executable is there, it uses ~/Library/Application Support/CodexDeck/bin/codex instead. Check with command -v codex. If your shell picks a different executable, choose Copy PATH in Connections and run the command in a new terminal. It affects only that shell. CodexDeck never edits shell startup files. Use … to restore the default CLI login.
+• The panel checks chatgpt.com for usage about every five minutes and on manual refresh. It shows remaining percentages and local reset times. N/A means no window was supplied. Expired, revoked or concurrently refreshed credentials may require a new sign-in.
+
+Data and removal
+
+Saved accounts, CLI sessions and local proxy settings live in ~/Library/Application Support/CodexDeck. Credential and API key files are stored as local plain text for compatibility. New sensitive files use mode 600 and remain accessible to other processes running as your Mac user. CLIProxyAPI relays client requests to the upstream provider. Requests can use your account allowance. Only connect trusted local clients. Keep your data folder, keys, credentials, configuration and logs private.
+
+Before uninstalling, stop the proxy, restore the default CLI login, quit and remove the app. Back up any CLI history you need before clearing the CodexDeck data folder. Keep ~/.codex and any external proxy folder intact.
