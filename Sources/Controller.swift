@@ -18,6 +18,9 @@ final class Controller:ObservableObject {
     let defaults:UserDefaults
     var floatingChanged:((Bool)->Void)?
     var resetFloating:(()->Void)?
+    @Published var floatingQuotaEnabled:Bool {
+        didSet {defaults.set(floatingQuotaEnabled,forKey:"floatingQuota")}
+    }
     @Published var floatingEnabled:Bool {
         didSet {
             defaults.set(floatingEnabled,forKey:"floatingButton")
@@ -53,6 +56,7 @@ final class Controller:ObservableObject {
     var test=false
     init(engine:Engine=Engine(),defaults:UserDefaults = .standard) {
         self.floatingEnabled=defaults.object(forKey:"floatingButton") as? Bool ?? true
+        self.floatingQuotaEnabled=defaults.object(forKey:"floatingQuota") as? Bool ?? true
         self.defaults=defaults;self.language=Language.saved(in:defaults)
         self.engine=engine;self.state=engine.snapshot()
     }

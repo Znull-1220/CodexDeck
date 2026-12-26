@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Darwin
+import Combine
 
 final class App:NSObject,NSApplicationDelegate,NSPopoverDelegate {
     let model=Controller()
@@ -8,10 +9,18 @@ final class App:NSObject,NSApplicationDelegate,NSPopoverDelegate {
     var item:NSStatusItem!
     var timer:Timer?
     private lazy var floating=FloatingLauncher(defaults:model.defaults)
+    private var quotaUpdates:AnyCancellable?
     private var fromFloat=false
     private func configureFloating() {
         let button=floating.button
         button.language=model.language
+        button.toggleQuota={ [weak self] in self?.model.floatingQuotaEnabled.toggle() }
+        quotaUpdates=model.$state.combineLatest(model.$usages,model.$errors,model.$floatingQuotaEnabled)
+            .map { state,usages,errors,enabled in
+                enabled ? FloatingQuota(state:state,usages:usages,errors:errors) : nil
+            }
+            .removeDuplicates()
+            .sink { [weak button] in button?.quota=$0 }
         button.tapped={ [weak self] in
             guard let self else {return}
             if self.pop.isShown {self.dismiss()} else {self.show(useFloat:true)}
@@ -108,7 +117,7 @@ final class App:NSObject,NSApplicationDelegate,NSPopoverDelegate {
         timer=Timer.scheduledTimer(withTimeInterval:12,repeats:true){[weak self] _ in
             guard let self else{return}
             if Date().timeIntervalSince(self.model.lastCheck)>295 { self.model.refresh() }
-            else if self.model.engine.pointer.exists || self.pop.isShown || self.model.engine.base.child("accounts").exists {self.model.local()}
+            else if (self.model.floatingEnabled && self.model.floatingQuotaEnabled) || self.model.engine.pointer.exists || self.pop.isShown || self.model.engine.base.child("accounts").exists {self.model.local()}
         }
         if CommandLine.arguments.contains("--show") {DispatchQueue.main.asyncAfter(deadline:.now()+0.4){self.show()}}
     }

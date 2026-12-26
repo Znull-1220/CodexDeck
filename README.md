@@ -11,7 +11,7 @@ CodexDeck is a macOS menu bar app for checking ChatGPT usage limits and switchin
 - **Account switching** — Sign in through your browser or import an existing Codex or CLIProxyAPI JSON file. Checkmarks show which account each client uses.
 - **Usage at a glance** — See the remaining percentage and local reset time for each available 5-hour or weekly limit. Usage refreshes about every five minutes. Click the refresh button to check sooner.
 - **Optional proxy** — Run the bundled CLIProxyAPI service or connect to an existing one. Use a single account or rotate requests across accounts.
-- **Floating button** — Open the panel when the menu bar is crowded. Drag the button to a screen edge, or right-click to hide it or reset its position.
+- **Floating button** — The outer ring tracks 5-hour quota and the sage green inner ring tracks weekly quota. The center shows the lower remaining percentage. Hover for details, click to open the panel, or right-click to switch back to arrows. The button follows the desktop account, then the CLI, a single active proxy account, or the only saved account.
 - **Display preferences** — Hide email addresses from the **…** menu. Use the globe menu to choose English, 简体中文 or 日本語. English is the default, and the app remembers your choice.
 
 ## Get started

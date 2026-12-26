@@ -6,7 +6,9 @@ Use + to sign in or import another account. Only available usage windows are sho
 
 Floating button
 
-Click the small blue and purple arrows on the right edge to open your accounts. Drag the button to move it. Release near an edge to snap it into place. It remembers your position and stays visible across desktops. Right-click to hide or reset. Use … → Show floating button to bring it back. If the menu bar icon is hidden too, reopen CodexDeck from Finder to access the panel.
+The outer ring shows the 5-hour limit remaining and the sage green inner ring shows the weekly limit remaining. The lower percentage appears in the center and turns red at 10% or less. A single available limit gets one ring. Hover for details. Right-click the button or open the … menu and uncheck “Show quota rings” to restore the arrows.
+
+Click the floating button on the right edge to open your accounts. Drag the button to move it. Release near an edge to snap it into place. It remembers your position and stays visible across desktops. Right-click to hide or reset. Use … → Show floating button to bring it back. If the menu bar icon is hidden too, reopen CodexDeck from Finder to access the panel.
 
 Get started
 

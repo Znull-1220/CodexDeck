@@ -139,6 +139,7 @@ struct Panel:View {
             Button(lang.text("连接设置")) {model.connections=true}.disabled(model.busy || model.signing)
             Divider()
             Toggle(lang.text("显示悬浮按钮"),isOn:$model.floatingEnabled)
+            Toggle(lang.text("显示额度环"),isOn:$model.floatingQuotaEnabled)
             Button(lang.text("重置悬浮位置")){model.resetFloating?()}
             Divider()
             Toggle(lang.text("隐藏邮箱"),isOn:$model.privacy)

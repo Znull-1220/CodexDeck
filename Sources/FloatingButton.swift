@@ -35,6 +35,58 @@ private extension NSScreen {
     var deckID:UInt32 {(deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0}
 }
 
+/// Show a single account's limits, never an arbitrary member of a rotating pool.
+struct FloatingQuota:Equatable {
+    let short:Int?
+    let week:Int?
+    let status:String?
+    var remaining:Int? {[short,week].compactMap{$0}.min()}
+
+    init(state:Snapshot,usages:[String:Usage],errors:[String:String],now:Date=Date()) {
+        let id=state.desktop ?? state.cli ?? (state.active.count==1 ? state.active.first : nil)
+            ?? (state.ids.count==1 ? state.ids.first : nil)
+        let usage=id.flatMap{usages[$0]}
+        let failed=id.flatMap{errors[$0]} != nil
+        let expired=[usage?.short?.reset,usage?.week?.reset].compactMap{$0}.contains{$0<=now}
+        if id==nil {status="未选择账号"}
+        else if failed {status="暂不可用"}
+        else if expired {status="等待额度更新"}
+        else if usage==nil {status="查询中"}
+        else {status=nil}
+        short=status==nil ? usage?.short?.remaining : nil
+        week=status==nil ? usage?.week?.remaining : nil
+    }
+    func summary(_ language:Language)->String {
+        if let status {return language.text(status)}
+        var lines=[String]()
+        if let short {
+            let prefix=week==nil ? "" : language.text("外环")+" · "
+            lines.append(prefix+language.text("5 小时剩余")+" \(short)%")
+        }
+        if let week {
+            let prefix=short==nil ? "" : language.text("内环")+" · "
+            lines.append(prefix+language.text("本周剩余")+" \(week)%")
+        }
+        return lines.joined(separator:"\n")
+    }
+}
+
+private struct FloatingPalette {
+    let face,ink,short,week,warning:NSColor
+
+    init(dark:Bool) {
+        func rgb(_ hex:Int)->NSColor {
+            NSColor(srgbRed:CGFloat(hex >> 16)/255, green:CGFloat((hex >> 8) & 255)/255,
+                    blue:CGFloat(hex & 255)/255, alpha:1)
+        }
+        face=rgb(dark ? 0x232724 : 0xFAF9F6)
+        ink=rgb(dark ? 0xF6F8F4 : 0x222825)
+        short=rgb(dark ? 0xE3E6DD : 0x343D38)
+        week=rgb(dark ? 0x9FBDA8 : 0x5E826F)
+        warning=rgb(dark ? 0xFF9475 : 0xAD3F2A)
+    }
+}
+
 final class FloatingButton:NSView {
     private var start:NSPoint?
     private var initial=NSPoint.zero
@@ -45,6 +97,16 @@ final class FloatingButton:NSView {
     var moved:((NSScreen,NSPoint)->Void)?
     var hideButton:(()->Void)?
     var resetButton:(()->Void)?
+    var toggleQuota:(()->Void)?
+    var quota:FloatingQuota? {
+        didSet {
+            updateLabels()
+            needsDisplay=true
+            if start==nil {window?.alphaValue=hovered ? 1 : idleAlpha}
+        }
+    }
+    private var hovered=false
+    private var idleAlpha:CGFloat {quota==nil ? 0.84 : 0.96}
     var language:Language = .english {
         didSet {updateLabels()}
     }
@@ -56,7 +118,8 @@ final class FloatingButton:NSView {
     }
     required init?(coder:NSCoder) {fatalError()}
     func updateLabels() {
-        setAccessibilityLabel("CodexDeck · "+language.text("悬浮按钮"))
+        toolTip=quota?.summary(language)
+        setAccessibilityLabel("CodexDeck · "+(toolTip ?? language.text("悬浮按钮")))
         setAccessibilityHelp(language.text("点按打开面板，拖动移位，右键可隐藏"))
     }
     override func accessibilityPerformPress()->Bool {tapped?();return true}
@@ -68,26 +131,64 @@ final class FloatingButton:NSView {
         addTrackingArea(area);tracking=area
         super.updateTrackingAreas()
     }
-    override func mouseEntered(with event:NSEvent) {window?.alphaValue=1}
-    override func mouseExited(with event:NSEvent) {if start==nil {window?.alphaValue=0.68}}
+    override func mouseEntered(with event:NSEvent) {hovered=true;window?.alphaValue=1}
+    override func mouseExited(with event:NSEvent) {hovered=false;if start==nil {window?.alphaValue=idleAlpha}}
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay=true
+    }
     override func draw(_ dirtyRect:NSRect) {
         guard let context=NSGraphicsContext.current?.cgContext else {return}
         context.saveGState()
         defer {context.restoreGState()}
         context.scaleBy(x:bounds.width/42,y:bounds.height/42)
-        let box=CGRect(x:1,y:1,width:40,height:40)
-        let rim=NSBezierPath(ovalIn:box)
-        NSGradient(starting:NSColor(srgbRed:0.08,green:0.58,blue:1,alpha:1),
-                   ending:NSColor(srgbRed:0.39,green:0.23,blue:0.9,alpha:1))?.draw(in:rim,angle:-65)
-        NSColor.white.withAlphaComponent(0.5).setStroke()
-        rim.lineWidth=1;rim.stroke()
+        let palette=FloatingPalette(dark:effectiveAppearance.bestMatch(from:[.aqua,.darkAqua]) == .darkAqua)
+        let face=NSBezierPath(ovalIn:CGRect(x:0.5,y:0.5,width:41,height:41))
+        palette.face.setFill();face.fill()
+        palette.ink.withAlphaComponent(0.16).setStroke()
+        face.lineWidth=0.55;face.stroke()
+        if let quota {drawQuota(quota,palette);return}
         let mark=NSBezierPath()
-        mark.lineWidth=2.35;mark.lineCapStyle = .round;mark.lineJoinStyle = .round
+        mark.lineWidth=2;mark.lineCapStyle = .round;mark.lineJoinStyle = .round
         mark.move(to:CGPoint(x:30,y:25));mark.line(to:CGPoint(x:11.5,y:25))
         mark.move(to:CGPoint(x:16,y:29.5));mark.line(to:CGPoint(x:11.5,y:25));mark.line(to:CGPoint(x:16,y:20.5))
         mark.move(to:CGPoint(x:12,y:17));mark.line(to:CGPoint(x:30.5,y:17))
         mark.move(to:CGPoint(x:26,y:21.5));mark.line(to:CGPoint(x:30.5,y:17));mark.line(to:CGPoint(x:26,y:12.5))
-        NSColor.white.setStroke();mark.stroke()
+        palette.ink.setStroke();mark.stroke()
+    }
+    private func drawQuota(_ quota:FloatingQuota,_ palette:FloatingPalette) {
+        let center=CGPoint(x:21,y:21)
+        func ring(_ percent:Int?,radius:CGFloat,color:NSColor) {
+            let track=NSBezierPath(ovalIn:CGRect(x:21-radius,y:21-radius,width:2*radius,height:2*radius))
+            track.lineWidth=2.05
+            palette.ink.withAlphaComponent(0.11).setStroke();track.stroke()
+            guard let percent,percent>0 else {return}
+            color.setStroke()
+            if percent==100 {track.stroke();return}
+            let arc=NSBezierPath()
+            arc.lineWidth=track.lineWidth;arc.lineCapStyle = .round
+            arc.appendArc(withCenter:center,radius:radius,startAngle:90,endAngle:90-3.6*CGFloat(percent),clockwise:true)
+            arc.stroke()
+        }
+        if let short=quota.short {
+            ring(short,radius:17.6,color:palette.short)
+            if let week=quota.week {ring(week,radius:14.1,color:palette.week)}
+        } else {
+            ring(quota.week,radius:17.6,color:palette.week)
+        }
+        let value=quota.remaining
+        let hasBoth=quota.short != nil && quota.week != nil
+        let size:CGFloat=hasBoth ? (value==100 ? 8.5 : 10.5) : (value==100 ? 11 : 13)
+        let font=NSFont.monospacedDigitSystemFont(ofSize:size,weight:.semibold)
+        let ink=(value ?? 100)<=10 ? palette.warning : palette.ink
+        let label=NSMutableAttributedString(string:value.map(String.init) ?? "–",
+                                            attributes:[.font:font,.foregroundColor:ink])
+        if value != nil {
+            let unit=NSFont.systemFont(ofSize:size*0.68,weight:.semibold)
+            label.append(NSAttributedString(string:"%",attributes:[.font:unit,.foregroundColor:ink]))
+        }
+        let extent=label.size()
+        label.draw(at:CGPoint(x:21-extent.width/2,y:21-extent.height/2))
     }
     override func mouseDown(with event:NSEvent) {
         if event.modifierFlags.contains(.control) {rightMouseDown(with:event);return}
@@ -112,11 +213,14 @@ final class FloatingButton:NSView {
         move(event,finished:true)
         start=nil
         if !dragged {tapped?()}
-        window?.alphaValue=0.68
+        window?.alphaValue=hovered ? 1 : idleAlpha
     }
     override func rightMouseDown(with event:NSEvent) {
         start=nil
         let menu=NSMenu()
+        let rings=menu.addItem(withTitle:language.text("显示额度环"),action:#selector(changeQuota),keyEquivalent:"")
+        rings.target=self; rings.state=quota==nil ? .off : .on
+        menu.addItem(.separator())
         for (name,action) in [("重置悬浮位置",#selector(resetPosition)),("隐藏悬浮按钮",#selector(hideFloating))] {
             let item=menu.addItem(withTitle:language.text(name),action:action,keyEquivalent:"")
             item.target=self
@@ -124,6 +228,7 @@ final class FloatingButton:NSView {
         NSMenu.popUpContextMenu(menu,with:event,for:self)
     }
     @objc private func hideFloating(){hideButton?()}
+    @objc private func changeQuota(){toggleQuota?()}
     @objc private func resetPosition(){resetButton?()}
 }
 
@@ -142,7 +247,7 @@ final class FloatingLauncher {
         window.isReleasedWhenClosed=false;window.becomesKeyOnlyIfNeeded=true
         window.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.ignoresCycle]
         window.animationBehavior = .none
-        window.contentView=button;window.alphaValue=0.68
+        window.contentView=button;window.alphaValue=0.84
         button.moved={ [weak self] screen,position in
             let placement=FloatingPosition(screen:screen.deckID,point:position,in:screen.visibleFrame)
             if let data=try? JSONEncoder().encode(placement) {self?.defaults.set(data,forKey:FloatingPosition.key)}

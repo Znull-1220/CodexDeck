@@ -65,6 +65,7 @@ require(s.pin==a.id && s.desktop==b.id && s.active==[b.id],"desktop B pins forme
 try e.change(.pool)
 s=e.snapshot()
 require(s.active==[a.id,b.id] && s.desktop==b.id && s.cli==a.id,"pool mode")
+let rotating=s
 try e.change(.all,a.id)
 s=e.snapshot()
 require(s.active==[a.id] && s.cli==a.id && s.desktop==a.id,"all A")
@@ -91,6 +92,23 @@ let quota=try Usage(encoded(["rate_limit":["primary_window":["limit_window_secon
 require(quota.short==nil && quota.week?.remaining==74,"weekly-only quota")
 let two=try Usage(encoded(["rate_limit":["primary_window":["limit_window_seconds":18000,"used_percent":17,"reset_after_seconds":7420],"secondary_window":["limit_window_seconds":604800,"used_percent":51,"reset_after_seconds":184200]]]))
 require(two.short?.remaining==83 && two.week?.remaining==49,"two quota windows")
+let readings=[a.id:quota,b.id:two]
+let split=FloatingQuota(state:s,usages:readings,errors:[:])
+require(split.short==83 && split.week==49 && split.remaining==49,"show the tighter desktop limit")
+let current=FloatingQuota(state:e.snapshot(),usages:readings,errors:[:])
+require(current.short==nil && current.remaining==74,"weekly-only desktop takes priority over another client")
+require(FloatingQuota(state:e.snapshot(),usages:readings,errors:[a.id:"offline"]).remaining==nil,"failed requests hide stale values")
+require(FloatingQuota(state:s,usages:readings,errors:[:],now:Date().addingTimeInterval(8000)).remaining==nil,"do not display a window past its reset")
+var pool=rotating
+pool.records.removeAll{$0.origin == .desktop}
+require(FloatingQuota(state:pool,usages:readings,errors:[:]).remaining==74,"CLI selection takes priority over rotating proxies")
+pool.pin=nil
+require(FloatingQuota(state:pool,usages:readings,errors:[:]).remaining==nil,"never pick an arbitrary account from a rotating pool")
+pool.records.removeAll{$0.origin == .proxy && $0.login.id==a.id}
+require(FloatingQuota(state:pool,usages:readings,errors:[:]).remaining==49,"single proxy fallback")
+let exhausted=try Usage(encoded(["rate_limit":["primary_window":["used_percent":100,"limit_window_seconds":18000]]]))
+require(FloatingQuota(state:pool,usages:[b.id:exhausted],errors:[:]).remaining==0,"zero is distinct from missing data")
+require(FloatingQuota(state:Snapshot(),usages:readings,errors:[:]).remaining==nil,"no account is not zero")
 let detached=Engine(temp,config:Preferences(mode:.off),discovery:tools)
 let externalFiles=try e.snapshot().proxies.map {try safeRead($0.url)}
 try detached.change(.all,b.id)
@@ -200,6 +218,9 @@ if CommandLine.arguments.count>1 {
     require(roundtrip.screen==8 && roundtrip.point(in:frame)==right,"restore saved screen and position")
     require(roundtrip.point(in:CGRect(x:0,y:0,width:1200,height:700))==CGPoint(x:1151,y:651),"keep corner when screen size changes")
     require(m.floatingEnabled,"floating button visible by default")
+    require(m.floatingQuotaEnabled,"quota mode by default")
+    m.floatingQuotaEnabled=false
+    require(!Controller(engine:e,defaults:defaults).floatingQuotaEnabled,"remember the arrow mode")
     m.floatingEnabled=false
     require(!Controller(engine:e,defaults:defaults).floatingEnabled,"hidden preference restored")
     m.floatingEnabled=true
@@ -214,6 +235,13 @@ if CommandLine.arguments.count>1 {
         require(lang.reset(date).contains(lang.time(date)),"localized reset time "+lang.rawValue)
     }
     require(!floating.window.hidesOnDeactivate && floating.window.level == .floating,"launcher floats without stealing focus")
+    floating.button.quota=split
+    for lang in Language.allCases {
+        floating.button.language=lang
+        require(floating.button.toolTip?.contains("83%")==true && floating.button.accessibilityLabel()?.contains("49%")==true,"quota details in "+lang.rawValue)
+    }
+    floating.button.quota=nil
+    require(floating.button.toolTip==nil,"switching back clears quota details")
     var hit=false
     floating.button.tapped={hit=true}
     require(floating.button.accessibilityPerformPress() && hit,"accessible floating button action")
