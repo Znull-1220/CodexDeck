@@ -18,10 +18,54 @@ CodexDeck is a macOS menu bar app for checking ChatGPT usage limits and switchin
 
 CodexDeck runs on Apple Silicon Macs with macOS 14 or later. The built-in proxy requires macOS 15 or later.
 
-1. Unzip `CodexDeck-v1-arm64.zip`, move `CodexDeck.app` to Applications and open it.
-2. Click **⇄ CD** in the menu bar or click the floating button.
-3. If your account is missing, click **Add account** and sign in through your browser. Use **+** to add another account.
-4. On the account card, choose **Desktop**, **CLI** or **Proxy** to switch just that client. Choose **Switch all** to use that account for every connected client.
+<details>
+<summary>中文安装说明</summary>
+
+**方式一 · 直接下载**
+
+1. 从 [Releases](https://github.com/Znull-1220/CodexDeck/releases) 下载 `CodexDeck-v1-arm64.zip` 并解压。
+2. 把 `CodexDeck.app` 拖到访达左侧的「应用程序」，然后双击打开。
+3. 如果首次打开时提示「Apple 无法验证」，关闭提示，前往「系统设置 → 隐私与安全性」，找到 CodexDeck，点击「仍要打开」并确认。
+
+**方式二 · 从源码运行**
+
+如果还没安装 Xcode 命令行工具，先在终端运行 `xcode-select --install`。安装完成后，运行以下命令。已通过 **Code → Download ZIP** 下载源码的用户，解压并进入项目目录后，从第三行开始即可。
+
+```bash
+git clone https://github.com/Znull-1220/CodexDeck.git
+cd CodexDeck
+bash Scripts/build.sh
+open .build/CodexDeck.app
+```
+
+启动后，点击菜单栏的 **⇄ CD** 或悬浮球打开账号面板。
+
+</details>
+
+### Option 1 · Download the app
+
+1. Download `CodexDeck-v1-arm64.zip` from [Releases](https://github.com/Znull-1220/CodexDeck/releases) and unzip it.
+2. Drag `CodexDeck.app` to **Applications** in Finder, then double-click it to open.
+3. If macOS says Apple cannot verify the app, dismiss the alert. Go to **System Settings → Privacy & Security**, find CodexDeck and click **Open Anyway**.
+
+### Option 2 · Build from source
+
+If you need Xcode Command Line Tools, run `xcode-select --install` in Terminal and wait for installation to finish. If you used **Code → Download ZIP**, unzip the source, open Terminal in the project folder and start at line 3.
+
+```bash
+git clone https://github.com/Znull-1220/CodexDeck.git
+cd CodexDeck
+bash Scripts/build.sh
+open .build/CodexDeck.app
+```
+
+See [Build and verify](Docs/Build.md) for Swift requirements, SDK troubleshooting and tests.
+
+### Open the account panel
+
+1. Click **⇄ CD** in the menu bar or click the floating button.
+2. If your account is missing, click **Add account** and sign in through your browser. Use **+** to add another account.
+3. On the account card, choose **Desktop**, **CLI** or **Proxy** to switch just that client. Choose **Switch all** to use that account for every connected client.
 
 Switching the desktop account restarts ChatGPT. Let any running tasks finish first. After switching the CLI account, run `codex` in a new terminal. Existing CLI sessions keep their current account.
 
